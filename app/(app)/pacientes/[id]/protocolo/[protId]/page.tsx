@@ -7,7 +7,7 @@ import { ArrowLeft, Printer } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { msgErro, ok } from '@/lib/db'
 import { ItemProtocolo, Paciente, Protocolo, ROTULO_TIPO } from '@/lib/tipos'
-import { fmtData, hoje, idade } from '@/lib/util'
+import { fmtData, idade } from '@/lib/util'
 import { Carregando, Erro } from '@/components/Ui'
 
 type ProtComItens = Protocolo & { itens_protocolo: ItemProtocolo[] }
@@ -67,7 +67,8 @@ export default function ImprimirProtocolo() {
           <p className="text-lg">
             {p.data_nascimento ? <>Nascimento: <b>{fmtData(p.data_nascimento)}</b> · Idade: <b>{idade(p.data_nascimento)}</b></> : 'Data de nascimento não informada'}
           </p>
-          <p className="text-ink-soft">{prot.nome}{prot.objetivo ? ` · Objetivo: ${prot.objetivo}` : ''} · Data: {fmtData(hoje())}</p>
+          <p className="text-lg">Data do atendimento: <b>{fmtData(prot.data_atendimento)}</b> · Início do tratamento: <b>{fmtData(prot.inicio)}</b>{prot.fim ? <> · Término previsto: <b>{fmtData(prot.fim)}</b></> : null}</p>
+          <p className="text-ink-soft">{prot.nome}{prot.objetivo ? ` · Objetivo: ${prot.objetivo}` : ''}</p>
         </header>
 
         {itens.length === 0 ? <p>Este protocolo ainda não tem itens.</p> : (

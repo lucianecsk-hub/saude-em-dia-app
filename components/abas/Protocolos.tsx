@@ -44,7 +44,7 @@ function Cartao({ p, pacienteId, recarregar, setErro }: { p: ProtComItens; pacie
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-bold text-lg">{p.nome}</h3>
-          <p className="text-sm text-ink-soft">{fmtData(p.inicio)} até {p.fim ? fmtData(p.fim) : 'agora'}{p.objetivo ? ` · Objetivo: ${p.objetivo}` : ''}</p>
+          <p className="text-sm text-ink-soft">Atendimento em {fmtData(p.data_atendimento)} · Tratamento de {fmtData(p.inicio)} até {p.fim ? fmtData(p.fim) : 'agora'}{p.objetivo ? ` · Objetivo: ${p.objetivo}` : ''}</p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <Chip tipo={p.status === 'ativo' ? 'ok' : 'neutro'}>{ROTULO_STATUS_PROTOCOLO[p.status]}</Chip>
@@ -55,6 +55,12 @@ function Cartao({ p, pacienteId, recarregar, setErro }: { p: ProtComItens; pacie
       <Link href={`/pacientes/${pacienteId}/protocolo/${p.id}`} className="btn-secondary w-fit"><Printer className="w-5 h-5" aria-hidden /> Imprimir protocolo</Link>
 
       <div className="grid sm:grid-cols-2 gap-3">
+        <Campo rotulo="Data do atendimento">
+          <input className="input" type="date" defaultValue={p.data_atendimento} onBlur={e => e.target.value && e.target.value !== p.data_atendimento && atualizarProt({ data_atendimento: e.target.value })} />
+        </Campo>
+        <Campo rotulo="Início do tratamento">
+          <input className="input" type="date" defaultValue={p.inicio ?? ''} onBlur={e => (e.target.value || null) !== p.inicio && atualizarProt({ inicio: e.target.value || null })} />
+        </Campo>
         <Campo rotulo="Situação do protocolo">
           <select className="input" value={p.status} onChange={e => atualizarProt({ status: e.target.value as Protocolo['status'], fim: e.target.value === 'encerrado' ? (p.fim ?? hoje()) : p.fim })}>
             <Opcoes rotulos={ROTULO_STATUS_PROTOCOLO} />
@@ -120,7 +126,7 @@ export default function Protocolos({ pacienteId }: { pacienteId: string }) {
   const [lista, setLista] = useState<ProtComItens[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [aberto, setAberto] = useState(false)
-  const [f, setF] = useState({ nome: '', objetivo: '', inicio: hoje() })
+  const [f, setF] = useState({ nome: '', objetivo: '', inicio: hoje(), data_atendimento: hoje() })
 
   const carregar = useCallback(async () => {
     try {
@@ -132,7 +138,7 @@ export default function Protocolos({ pacienteId }: { pacienteId: string }) {
   async function criar(e: React.FormEvent) {
     e.preventDefault(); setErro(null)
     try {
-      await ok(supabase.from('protocolos').insert({ paciente_id: pacienteId, nome: f.nome.trim(), objetivo: vazioParaNulo(f.objetivo), inicio: vazioParaNulo(f.inicio) }).select())
+      await ok(supabase.from('protocolos').insert({ paciente_id: pacienteId, nome: f.nome.trim(), objetivo: vazioParaNulo(f.objetivo), inicio: vazioParaNulo(f.inicio), data_atendimento: f.data_atendimento || hoje() }).select())
       setAberto(false); setF({ ...f, nome: '', objetivo: '' }); await carregar()
     } catch (e) { setErro(msgErro(e)) }
   }
@@ -146,7 +152,8 @@ export default function Protocolos({ pacienteId }: { pacienteId: string }) {
           <Campo rotulo="Nome"><input className="input" required placeholder="Ex.: Protocolo tireoide – fase 1" value={f.nome} onChange={e => setF({ ...f, nome: e.target.value })} /></Campo>
           <div className="grid sm:grid-cols-2 gap-3">
             <Campo rotulo="Objetivo"><input className="input" value={f.objetivo} onChange={e => setF({ ...f, objetivo: e.target.value })} /></Campo>
-            <Campo rotulo="Início"><input className="input" type="date" value={f.inicio} onChange={e => setF({ ...f, inicio: e.target.value })} /></Campo>
+            <Campo rotulo="Data do atendimento"><input className="input" type="date" required value={f.data_atendimento} onChange={e => setF({ ...f, data_atendimento: e.target.value })} /></Campo>
+            <Campo rotulo="Início do tratamento"><input className="input" type="date" value={f.inicio} onChange={e => setF({ ...f, inicio: e.target.value })} /></Campo>
           </div>
           <div className="flex gap-2"><button className="btn-primary">Criar protocolo</button><button type="button" className="btn-ghost" onClick={() => setAberto(false)}>Cancelar</button></div>
         </form>

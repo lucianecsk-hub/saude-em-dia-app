@@ -26,7 +26,7 @@ export type ResultadoComData = Resultado & { exames: { data_coleta: string; nome
 export type ResultadoProtocolo = 'em_andamento' | 'funcionou' | 'parcial' | 'nao_funcionou'
 export type Protocolo = {
   id: string; paciente_id: string; nome: string; objetivo: string | null
-  inicio: string | null; fim: string | null
+  inicio: string | null; fim: string | null; data_atendimento: string
   status: 'ativo' | 'pausado' | 'encerrado'
   resultado: ResultadoProtocolo; observacoes: string | null
 }
@@ -68,17 +68,3 @@ export const ROTULO_STATUS_ITEM: Record<string, string> = {
   ativo: 'Ativo', ajustado: 'Dose ajustada', suspenso: 'Suspenso', encerrado: 'Encerrado',
 }
 
-// Campos da folha de anamnese. Quando o seu modelo chegar, basta trocar esta lista.
-export const CAMPOS_ANAMNESE: { chave: string; rotulo: string }[] = [
-  { chave: 'queixa_principal', rotulo: 'Queixa principal' },
-  { chave: 'historico_atual', rotulo: 'Histórico da queixa atual' },
-  { chave: 'historico_pessoal', rotulo: 'Histórico pessoal de saúde' },
-  { chave: 'historico_familiar', rotulo: 'Histórico familiar' },
-  { chave: 'medicacoes_em_uso', rotulo: 'Medicações e suplementos em uso' },
-  { chave: 'alergias', rotulo: 'Alergias e intolerâncias' },
-  { chave: 'alimentacao', rotulo: 'Alimentação' },
-  { chave: 'intestino', rotulo: 'Intestino' },
-  { chave: 'sono', rotulo: 'Sono' },
-  { chave: 'atividade_fisica', rotulo: 'Atividade física' },
-  { chave: 'estresse_emocional', rotulo: 'Estresse e emocional' },
-]

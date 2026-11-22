@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { msgErro, ok } from '@/lib/db'
 import {
-  Anamnese, Anexo, CAMPOS_ANAMNESE, Consulta, Exame, ItemProtocolo, Paciente, Protocolo, Queixa, Resultado,
+  Anamnese, Anexo, Consulta, Exame, ItemProtocolo, Paciente, Protocolo, Queixa, Resultado,
   ROTULO_RESULTADO, ROTULO_STATUS_ITEM, ROTULO_STATUS_PROTOCOLO, ROTULO_STATUS_QUEIXA, ROTULO_TIPO,
 } from '@/lib/tipos'
 import { fmtData, idade } from '@/lib/util'
+import { respostasLegiveis } from '@/lib/anamnese-modelo'
 import { Carregando, Chip, Erro, tipoResultado } from '@/components/Ui'
 import { ChipValor } from '@/components/abas/Exames'
 import { tipoQueixa } from '@/components/abas/Queixas'
@@ -109,7 +110,10 @@ export default function Historico({ paciente }: { paciente: Paciente }) {
         <ul className="space-y-4">{t.anamneses.map(a => (
           <li key={a.id} className="space-y-1">
             <h3 className="font-bold">Anamnese de {fmtData(a.data)}</h3>
-            {CAMPOS_ANAMNESE.filter(c => a.dados[c.chave]).map(c => <p key={c.chave}><b>{c.rotulo}: </b><span className="whitespace-pre-wrap">{a.dados[c.chave]}</span></p>)}
+            {respostasLegiveis(a.dados, true).map(s => (
+              <div key={s.titulo} className="space-y-1"><p className="font-semibold text-brand">{s.titulo}</p>
+                {s.respostas.map((r, i) => <p key={i}><b>{r.rot}: </b><span className="whitespace-pre-wrap">{r.valor}</span></p>)}</div>
+            ))}
             {a.observacoes && <p><b>Observações gerais: </b><span className="whitespace-pre-wrap">{a.observacoes}</span></p>}
           </li>))}</ul>
       </Secao>
