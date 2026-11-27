@@ -62,7 +62,7 @@ export default function Ficha() {
       {aba === 'resumo' && <Resumo paciente={p} aoSalvar={carregar} />}
       {aba === 'anamnese' && <Anamnese pacienteId={p.id} />}
       {aba === 'queixas' && <Queixas pacienteId={p.id} />}
-      {aba === 'exames' && <Exames pacienteId={p.id} />}
+      {aba === 'exames' && <Exames pacienteId={p.id} nomePaciente={p.nome} />}
       {aba === 'protocolos' && <Protocolos pacienteId={p.id} />}
       {aba === 'evolucao' && <Evolucao pacienteId={p.id} />}
       {aba === 'arquivos' && <Arquivos pacienteId={p.id} />}

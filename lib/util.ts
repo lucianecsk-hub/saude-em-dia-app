@@ -27,6 +27,8 @@ export function posicaoValor(v: number | null, min: number | null, max: number |
 
 export const vazioParaNulo = (s: string): string | null => (s.trim() === '' ? null : s.trim())
 export const numeroOuNulo = (s: string): number | null => {
-  const n = parseFloat(s.replace(',', '.'))
-  return Number.isFinite(n) ? n : null
+  // Só aceita o texto inteiro como número ("1:80" ou "<0,5" continuam como texto).
+  let t = s.trim()
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null
 }
