@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Printer, Trash2 } from 'lucide-react'
+import { Clock, Plus, Printer, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { msgErro, ok } from '@/lib/db'
 import {
@@ -52,7 +52,10 @@ function Cartao({ p, pacienteId, recarregar, setErro }: { p: ProtComItens; pacie
         </div>
       </div>
 
-      <Link href={`/pacientes/${pacienteId}/protocolo/${p.id}`} className="btn-secondary w-fit"><Printer className="w-5 h-5" aria-hidden /> Imprimir protocolo</Link>
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/pacientes/${pacienteId}/protocolo/${p.id}/horarios`} className="btn-primary"><Clock className="w-5 h-5" aria-hidden /> Organizar horários</Link>
+        <Link href={`/pacientes/${pacienteId}/protocolo/${p.id}`} className="btn-secondary"><Printer className="w-5 h-5" aria-hidden /> Imprimir protocolo</Link>
+      </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
         <Campo rotulo="Data do atendimento">

@@ -1,3 +1,4 @@
+import type { Agenda, Horarios } from './agenda'
 export type Paciente = {
   id: string; nome: string; data_nascimento: string | null; sexo: string | null
   telefone: string | null; email: string | null; profissao: string | null
@@ -29,6 +30,7 @@ export type Protocolo = {
   inicio: string | null; fim: string | null; data_atendimento: string
   status: 'ativo' | 'pausado' | 'encerrado'
   resultado: ResultadoProtocolo; observacoes: string | null
+  agenda?: Agenda | null
 }
 export type ItemProtocolo = {
   id: string; protocolo_id: string
@@ -36,6 +38,7 @@ export type ItemProtocolo = {
   nome: string; dose: string | null; frequencia: string | null; via: string | null
   inicio: string | null; fim: string | null
   horario: string | null; duracao: string | null; orientacoes: string | null
+  horarios?: Horarios | null
   status: 'ativo' | 'ajustado' | 'suspenso' | 'encerrado'
   resultado: 'em_avaliacao' | 'funcionou' | 'parcial' | 'nao_funcionou'
   observacoes: string | null
