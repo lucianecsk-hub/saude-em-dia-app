@@ -1,14 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Clock, Plus, Printer, Trash2 } from 'lucide-react'
+import { Clock, GripVertical, Plus, Printer, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { msgErro, ok } from '@/lib/db'
 import {
   ItemProtocolo, Protocolo, ROTULO_RESULTADO, ROTULO_STATUS_ITEM, ROTULO_STATUS_PROTOCOLO, ROTULO_TIPO,
 } from '@/lib/tipos'
 import { fmtData, hoje, vazioParaNulo } from '@/lib/util'
+import { emOrdem } from '@/lib/ordem'
 import { Campo, Carregando, Chip, confirmarRemocao, Erro, tipoResultado, Vazio } from '@/components/Ui'
 
 type ProtComItens = Protocolo & { itens_protocolo: ItemProtocolo[] }
@@ -25,6 +26,61 @@ function Cartao({ p, pacienteId, recarregar, setErro }: { p: ProtComItens; pacie
   const rodar = async (fn: () => Promise<unknown>) => { try { setErro(null); await fn(); await recarregar() } catch (e) { setErro(msgErro(e)) } }
   const atualizarProt = (campos: Partial<Protocolo>) => rodar(() => ok(supabase.from('protocolos').update(campos).eq('id', p.id).select()))
   const atualizarItem = (id: string, campos: Partial<ItemProtocolo>) => rodar(() => ok(supabase.from('itens_protocolo').update(campos).eq('id', id).select()))
+
+  const salvos = emOrdem(p.itens_protocolo)
+  const [previa, setPrevia] = useState<ItemProtocolo[] | null>(null) // ordem enquanto arrasta e salva
+  const [arrastando, setArrastando] = useState<string | null>(null)
+  const itens = previa ?? salvos
+  const lista = useRef<HTMLUListElement>(null)
+
+  async function gravarOrdem(nova: ItemProtocolo[]) {
+    setPrevia(nova)
+    await rodar(async () => {
+      for (let n = 0; n < nova.length; n++) {
+        const i = nova[n]
+        if (i.horarios?.ordem === n) continue
+        const horarios = { ...(i.horarios ?? { tomadas: [], regras: [] }), ordem: n }
+        await ok(supabase.from('itens_protocolo').update({ horarios }).eq('id', i.id).select())
+      }
+    })
+    setPrevia(null)
+  }
+  const trocar = (l: ItemProtocolo[], de: number, para: number) => {
+    const nova = [...l]; nova.splice(para, 0, ...nova.splice(de, 1)); return nova
+  }
+
+  // Arrastar pelos pontinhos funciona com mouse e com o dedo.
+  function pegar(e: React.PointerEvent, id: string) {
+    if (previa || e.button !== 0) return
+    e.preventDefault()
+    let atual = salvos, y = e.clientY
+    setArrastando(id); setPrevia(atual)
+    const reposicionar = () => {
+      const outros = Array.from(lista.current?.children ?? []).filter(el => (el as HTMLElement).dataset.id !== id)
+      const para = outros.filter(el => { const r = el.getBoundingClientRect(); return y > r.top + r.height / 2 }).length
+      const de = atual.findIndex(i => i.id === id)
+      if (de !== para) { atual = trocar(atual, de, para); setPrevia(atual) }
+    }
+    const andar = (ev: PointerEvent) => { y = ev.clientY; reposicionar() }
+    // Rola a página quando o item chega perto da borda.
+    const rolagem = window.setInterval(() => {
+      const passo = y < 110 ? -14 : y > window.innerHeight - 70 ? 14 : 0
+      if (passo) { window.scrollBy(0, passo); reposicionar() }
+    }, 30)
+    const soltar = (ev: PointerEvent) => {
+      window.clearInterval(rolagem)
+      window.removeEventListener('pointermove', andar); window.removeEventListener('pointerup', soltar); window.removeEventListener('pointercancel', soltar)
+      setArrastando(null)
+      if (ev.type === 'pointerup' && atual.some((i, n) => i.id !== salvos[n].id)) gravarOrdem(atual)
+      else setPrevia(null)
+    }
+    window.addEventListener('pointermove', andar); window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar)
+  }
+  function teclado(e: React.KeyboardEvent, n: number) {
+    const para = e.key === 'ArrowUp' ? n - 1 : e.key === 'ArrowDown' ? n + 1 : -1
+    if (previa || para < 0 || para >= itens.length) return
+    e.preventDefault(); gravarOrdem(trocar(itens, n, para))
+  }
 
   async function addItem(e: React.FormEvent) {
     e.preventDefault()
@@ -82,15 +138,26 @@ function Cartao({ p, pacienteId, recarregar, setErro }: { p: ProtComItens; pacie
 
       <div>
         <p className="font-bold mb-2">Medicação e suplementação</p>
-        {p.itens_protocolo.length === 0 ? <Vazio texto="Nenhum item neste protocolo." /> : (
-          <ul className="space-y-2">
-            {p.itens_protocolo.map(i => (
-              <li key={i.id} className="rounded-xl border border-brand-line p-3 space-y-2">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-bold">{i.nome} <span className="text-ink-soft font-normal">({ROTULO_TIPO[i.tipo]})</span></p>
-                    <p>{[i.dose, i.frequencia, i.horario, i.duracao && `por ${i.duracao}`].filter(Boolean).join(' · ') || 'Dose não informada'}</p>
+        {itens.length > 1 && <p className="text-sm text-ink-soft mb-2">Segure os pontinhos à esquerda e arraste para a ordem em que a pessoa deve tomar.</p>}
+        {itens.length === 0 ? <Vazio texto="Nenhum item neste protocolo." /> : (
+          <ul ref={lista} className="space-y-2">
+            {itens.map((i, n) => (
+              <li key={i.id} data-id={i.id} className={`rounded-xl border p-3 space-y-2 ${arrastando === i.id ? 'border-brand bg-brand-light shadow-lg' : 'border-brand-line bg-white'}`}>
+                <div className="flex items-start gap-3">
+                  <button type="button" aria-label={`Mover ${i.nome}`} title="Segure e arraste"
+                    className="shrink-0 self-stretch flex items-center justify-center w-11 -ml-1 rounded-lg text-ink-soft hover:bg-brand-light cursor-grab active:cursor-grabbing touch-none select-none"
+                    onPointerDown={e => pegar(e, i.id)} onKeyDown={e => teclado(e, n)}>
+                    <GripVertical className="w-7 h-7" aria-hidden />
+                  </button>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold">{n + 1}. {i.nome} <span className="text-ink-soft font-normal">({ROTULO_TIPO[i.tipo]})</span></p>
+                    <p>{[i.dose, i.frequencia, i.duracao && `por ${i.duracao}`].filter(Boolean).join(' · ') || 'Dose não informada'}</p>
                     {i.orientacoes && <p className="text-sm">{i.orientacoes}</p>}
+                    <label className="flex items-center gap-2 my-1">
+                      <span className="font-semibold">Horário:</span>
+                      <input key={i.horario ?? ''} className="input flex-1 min-w-0" placeholder="Ex.: 07:00, em jejum" defaultValue={i.horario ?? ''}
+                        onBlur={e => e.target.value.trim() !== (i.horario ?? '') && atualizarItem(i.id, { horario: vazioParaNulo(e.target.value) })} />
+                    </label>
                     <p className="text-sm text-ink-soft">Início {fmtData(i.inicio)}{i.fim ? ` · Fim ${fmtData(i.fim)}` : ''}</p>
                   </div>
                   <Chip tipo={tipoResultado(i.resultado)}>{ROTULO_RESULTADO[i.resultado]}</Chip>

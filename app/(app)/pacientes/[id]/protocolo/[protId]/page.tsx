@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase'
 import { msgErro, ok } from '@/lib/db'
 import { ItemProtocolo, Paciente, Protocolo, ROTULO_TIPO } from '@/lib/tipos'
 import { fmtData, idade } from '@/lib/util'
+import { emOrdem } from '@/lib/ordem'
 import { Carregando, Erro } from '@/components/Ui'
 
 type ProtComItens = Protocolo & { itens_protocolo: ItemProtocolo[] }
@@ -37,9 +38,8 @@ export default function ImprimirProtocolo() {
   if (erro) return <div className="space-y-3"><Erro msg={erro} /><Link href={`/pacientes/${id}`} className="btn-secondary">Voltar</Link></div>
   if (!p || !prot) return <Carregando />
 
-  const itens = prot.itens_protocolo
+  const itens = emOrdem(prot.itens_protocolo)
     .filter(i => inativos || (i.status !== 'encerrado' && i.status !== 'suspenso'))
-    .sort((a, b) => (a.inicio ?? '').localeCompare(b.inicio ?? ''))
 
   return (
     <div className="space-y-4">

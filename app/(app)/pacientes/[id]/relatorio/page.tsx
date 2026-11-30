@@ -13,6 +13,7 @@ import {
 import { fmtData, hoje, idade, posicaoValor } from '@/lib/util'
 import { Carregando, Erro } from '@/components/Ui'
 import GraficoParametro, { agrupar } from '@/components/GraficoParametro'
+import { emOrdem } from '@/lib/ordem'
 
 type ProtComItens = Protocolo & { itens_protocolo: ItemProtocolo[] }
 type ExameComRes = Exame & { resultados_exame: Resultado[] }
@@ -127,7 +128,7 @@ export default function Relatorio() {
                 <table className="w-full text-left">
                   <thead><tr className="border-b border-brand-line text-sm text-ink-soft"><th className="py-1 pr-2">Item</th><th className="pr-2">Tipo</th><th className="pr-2">Dose</th><th>Frequência</th></tr></thead>
                   <tbody>
-                    {pr.itens_protocolo.filter(i => i.status !== 'encerrado' && i.status !== 'suspenso').map(i => (
+                    {emOrdem(pr.itens_protocolo).filter(i => i.status !== 'encerrado' && i.status !== 'suspenso').map(i => (
                       <tr key={i.id} className="border-b border-brand-line/60"><td className="py-1 pr-2 font-semibold">{i.nome}</td><td className="pr-2">{ROTULO_TIPO[i.tipo]}</td><td className="pr-2">{i.dose ?? '—'}</td><td>{i.frequencia ?? '—'}</td></tr>
                     ))}
                   </tbody>

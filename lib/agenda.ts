@@ -5,7 +5,7 @@ export type Refeicao = 'cafe' | 'almoco' | 'jantar'
 export type Quando = 'jejum' | 'antes' | 'com' | 'depois' | 'deitar' | 'fixo'
 export type Tomada = { quando: Quando; refeicao?: Refeicao; minutos?: number; hora?: string }
 export type Regra = { tipo: 'longe' | 'depois'; item: string; minutos: number }
-export type Horarios = { tomadas: Tomada[]; regras: Regra[]; biotina?: boolean }
+export type Horarios = { tomadas: Tomada[]; regras: Regra[]; biotina?: boolean; ordem?: number }
 export type Rotina = {
   acordar: string; cafe: string; almoco: string; jantar: string; dormir: string
   obs_cafe?: string; obs_almoco?: string; obs_jantar?: string
@@ -187,6 +187,6 @@ export function assinatura(rotina: Rotina, itens: ItemAgenda[]) {
     : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '' && v !== false).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, ordem(v)])) : o
   return JSON.stringify(ordem({
     rotina,
-    itens: [...itens].sort((a, b) => a.id.localeCompare(b.id)).map(i => ({ id: i.id, nome: i.nome, dose: i.dose ?? '', orientacoes: i.orientacoes ?? '', horarios: i.horarios })),
+    itens: [...itens].sort((a, b) => a.id.localeCompare(b.id)).map(i => ({ id: i.id, nome: i.nome, dose: i.dose ?? '', orientacoes: i.orientacoes ?? '', horarios: i.horarios && { ...i.horarios, ordem: undefined } })),
   }))
 }

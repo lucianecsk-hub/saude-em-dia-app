@@ -39,6 +39,7 @@ export type ItemProtocolo = {
   inicio: string | null; fim: string | null
   horario: string | null; duracao: string | null; orientacoes: string | null
   horarios?: Horarios | null
+  created_at: string
   status: 'ativo' | 'ajustado' | 'suspenso' | 'encerrado'
   resultado: 'em_avaliacao' | 'funcionou' | 'parcial' | 'nao_funcionou'
   observacoes: string | null
