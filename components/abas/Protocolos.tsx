@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Clock, GripVertical, Plus, Printer, Trash2 } from 'lucide-react'
+import { Clock, GripVertical, Pencil, Plus, Printer, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { msgErro, ok } from '@/lib/db'
 import {
@@ -10,10 +10,24 @@ import {
 } from '@/lib/tipos'
 import { fmtData, hoje, vazioParaNulo } from '@/lib/util'
 import { emOrdem } from '@/lib/ordem'
+import EditarCampos, { CampoEdicao } from '@/components/EditarCampos'
 import { Campo, Carregando, Chip, confirmarRemocao, Erro, tipoResultado, Vazio } from '@/components/Ui'
 
 type ProtComItens = Protocolo & { itens_protocolo: ItemProtocolo[] }
 const itemVazio = { tipo: 'suplemento', nome: '', dose: '', frequencia: '', horario: '', duracao: '', orientacoes: '', inicio: '' }
+
+const CAMPOS_ITEM: CampoEdicao[] = [
+  { chave: 'nome', rotulo: 'Produto recomendado', obrigatorio: true }, { chave: 'tipo', rotulo: 'Tipo', opcoes: ROTULO_TIPO },
+  { chave: 'dose', rotulo: 'Dosagem' }, { chave: 'frequencia', rotulo: 'Frequência' },
+  { chave: 'horario', rotulo: 'Horário' }, { chave: 'duracao', rotulo: 'Tempo de administração' },
+  { chave: 'orientacoes', rotulo: 'Orientações' }, { chave: 'inicio', rotulo: 'Início', data: true },
+]
+const CAMPOS_PROTOCOLO: CampoEdicao[] = [
+  { chave: 'nome', rotulo: 'Nome do protocolo', obrigatorio: true }, { chave: 'objetivo', rotulo: 'Objetivo' },
+]
+const valores = (campos: CampoEdicao[], o: object) =>
+  Object.fromEntries(campos.map(c => [c.chave, String((o as Record<string, unknown>)[c.chave] ?? '')]))
+const limpos = (v: Record<string, string>) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, vazioParaNulo(x)]))
 
 function Opcoes({ rotulos }: { rotulos: Record<string, string> }) {
   return <>{Object.entries(rotulos).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</>
@@ -27,6 +41,14 @@ function Cartao({ p, pacienteId, recarregar, setErro }: { p: ProtComItens; pacie
   const atualizarProt = (campos: Partial<Protocolo>) => rodar(() => ok(supabase.from('protocolos').update(campos).eq('id', p.id).select()))
   const atualizarItem = (id: string, campos: Partial<ItemProtocolo>) => rodar(() => ok(supabase.from('itens_protocolo').update(campos).eq('id', id).select()))
 
+  const [editando, setEditando] = useState<string | null>(null) // id do item ou do protocolo
+  // Fecha o formulário apenas se a gravação der certo.
+  async function corrigir(tabela: 'protocolos' | 'itens_protocolo', id: string, v: Record<string, string>) {
+    await rodar(async () => {
+      await ok(supabase.from(tabela).update(limpos(v)).eq('id', id).select())
+      setEditando(null)
+    })
+  }
   const salvos = emOrdem(p.itens_protocolo)
   const [previa, setPrevia] = useState<ItemProtocolo[] | null>(null) // ordem enquanto arrasta e salva
   const [arrastando, setArrastando] = useState<string | null>(null)
@@ -108,7 +130,12 @@ function Cartao({ p, pacienteId, recarregar, setErro }: { p: ProtComItens; pacie
         </div>
       </div>
 
+      {editando === p.id && (
+        <EditarCampos campos={CAMPOS_PROTOCOLO} inicial={valores(CAMPOS_PROTOCOLO, p)} salvar={v => corrigir('protocolos', p.id, v)} cancelar={() => setEditando(null)} />
+      )}
+
       <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary" onClick={() => setEditando(p.id)}><Pencil className="w-5 h-5" aria-hidden /> Editar nome e objetivo</button>
         <Link href={`/pacientes/${pacienteId}/protocolo/${p.id}/horarios`} className="btn-primary"><Clock className="w-5 h-5" aria-hidden /> Organizar horários</Link>
         <Link href={`/pacientes/${pacienteId}/protocolo/${p.id}`} className="btn-secondary"><Printer className="w-5 h-5" aria-hidden /> Imprimir protocolo</Link>
       </div>
@@ -162,6 +189,9 @@ function Cartao({ p, pacienteId, recarregar, setErro }: { p: ProtComItens; pacie
                   </div>
                   <Chip tipo={tipoResultado(i.resultado)}>{ROTULO_RESULTADO[i.resultado]}</Chip>
                 </div>
+                {editando === i.id && (
+                  <EditarCampos campos={CAMPOS_ITEM} inicial={valores(CAMPOS_ITEM, i)} salvar={v => corrigir('itens_protocolo', i.id, v)} cancelar={() => setEditando(null)} />
+                )}
                 <div className="flex flex-wrap gap-2 items-center">
                   <select aria-label="Situação do item" className="input !w-auto" value={i.status} onChange={e => atualizarItem(i.id, { status: e.target.value as ItemProtocolo['status'] })}>
                     <Opcoes rotulos={ROTULO_STATUS_ITEM} />
@@ -169,6 +199,7 @@ function Cartao({ p, pacienteId, recarregar, setErro }: { p: ProtComItens; pacie
                   <select aria-label="Resultado do item" className="input !w-auto" value={i.resultado} onChange={e => atualizarItem(i.id, { resultado: e.target.value as ItemProtocolo['resultado'] })}>
                     <Opcoes rotulos={{ em_avaliacao: 'Em avaliação', funcionou: 'Funcionou', parcial: 'Funcionou em parte', nao_funcionou: 'Não funcionou' }} />
                   </select>
+                  <button type="button" className="btn-secondary" onClick={() => setEditando(i.id)}><Pencil className="w-5 h-5" aria-hidden /> Editar</button>
                   <button className="btn-danger" onClick={() => removerItem(i)}><Trash2 className="w-5 h-5" aria-hidden /> Remover</button>
                 </div>
               </li>
